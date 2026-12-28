@@ -108,7 +108,7 @@ export default class MessageManager {
                 }),
               }),
             ),
-          }),
+          }) as any, // The full type overflows the TypeScript checker.
         ),
         args: {
           current_state: {
