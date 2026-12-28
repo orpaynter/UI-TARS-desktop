@@ -4,7 +4,6 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Info } from 'lucide-react';
 
 import {
   Card,
@@ -15,7 +14,6 @@ import {
   CardTitle,
 } from '@renderer/components/ui/card';
 import { Button } from '@renderer/components/ui/button';
-import { Alert, AlertDescription } from '@renderer/components/ui/alert';
 
 import { Operator } from '@main/store/types';
 import { useSession } from '../../hooks/useSession';
@@ -30,7 +28,6 @@ import { sleep } from '@ui-tars/shared/utils';
 
 import { FreeTrialDialog } from '../../components/AlertDialog/freeTrialDialog';
 import { DragArea } from '../../components/Common/drag';
-import { OPERATOR_URL_MAP } from '../../const';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -158,52 +155,19 @@ const Home = () => {
     <div className="w-full h-full flex flex-col">
       <DragArea></DragArea>
       <div className="w-full h-full flex flex-col items-center justify-center">
-        <h1 className="text-2xl font-semibold mt-1 mb-8">
-          Welcome to UI-TARS Desktop
+        <h1 className="mt-1 mb-2 font-display text-[34px] font-semibold text-navy">
+          What should OrPaynter do?
         </h1>
-        <Alert className="mb-4 w-[824px]">
-          <Info className="h-4 w-4 mt-2" />
-          <AlertDescription>
-            <div className="flex items-center">
-              <p className="text-sm text-muted-foreground">
-                You can also experience the remote versions on Volcano
-                Engine:&nbsp;
-              </p>
-              <Button
-                variant="link"
-                className="p-0 text-blue-500 hover:text-blue-600 hover:underline cursor-pointer"
-                onClick={() =>
-                  window.open(
-                    OPERATOR_URL_MAP[Operator.RemoteComputer].url,
-                    '_blank',
-                  )
-                }
-              >
-                Computer Operator
-              </Button>
-              <span>&nbsp;and&nbsp;</span>
-              <Button
-                variant="link"
-                className="p-0 text-blue-500 hover:text-blue-600 hover:underline cursor-pointer"
-                onClick={() =>
-                  window.open(
-                    OPERATOR_URL_MAP[Operator.RemoteBrowser].url,
-                    '_blank',
-                  )
-                }
-              >
-                Browser Operator
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
+        <p className="mb-8 text-[15px] text-muted-foreground">
+          Pick where it works, then describe the task in plain words.
+        </p>
         <div className="flex gap-6">
           <Card className="w-[400px] py-5">
             <CardHeader className="px-5">
               <CardTitle>Computer Operator</CardTitle>
               <CardDescription>
-                Use the UI-TARS model to automate and complete tasks directly on
-                your computer with AI assistance.
+                Works in the apps on this computer. It sees your screen, then
+                clicks and types for you.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-5">
@@ -226,8 +190,8 @@ const Home = () => {
             <CardHeader className="px-5">
               <CardTitle>Browser Operator</CardTitle>
               <CardDescription>
-                Let the UI-TARS model help you automate browser tasks, from
-                navigating pages to filling out forms.
+                Works in a web browser: opens pages, looks things up and fills
+                out forms.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-5">

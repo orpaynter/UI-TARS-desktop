@@ -18,7 +18,7 @@ pnpm install @agent-infra/mcp-server-orpaynter-ai
 
 ### Environment Variables
 
-- `ORPAYNTER_API_BASE` - Base URL for OrPaynter AI API (optional, uses mock mode if not set)
+- `ORPAYNTER_API_BASE` - Base URL for OrPaynter AI API (required unless `ORPAYNTER_DEMO=1`)
 - `ORPAYNTER_TOKEN` - Authentication token for OrPaynter API (optional)
 
 ### As CLI
@@ -65,6 +65,6 @@ Estimate material quantities based on severity score.
 - `nailsBoxes` (number) - Estimated boxes of nails
 - `notes` (string) - Estimation notes
 
-## Demo Mode
+## Demo mode
 
-When `ORPAYNTER_API_BASE` is not set, the server operates in demo mode with mock responses.
+Without `ORPAYNTER_API_BASE` every tool returns an error. Set `ORPAYNTER_DEMO=1` to get sample answers instead; each one is marked `"demo": true`.

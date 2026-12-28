@@ -42,6 +42,7 @@ export function createServer() {
   const sdk = createClaimsSdk({
     baseUrl: ORPAYNTER_API_BASE,
     token: ORPAYNTER_TOKEN,
+    demo: process.env.ORPAYNTER_DEMO === '1',
   });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
