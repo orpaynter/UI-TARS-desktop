@@ -15,6 +15,11 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { AddressInfo } from 'node:net';
+import {
+  AUTH_TOKEN_ENV,
+  createSecurityMiddleware,
+  DEFAULT_HOST,
+} from './security.js';
 
 export { BaseLogger };
 
@@ -46,7 +51,14 @@ export type MiddlewareFunction = (
 
 interface StartSseAndStreamableHttpMcpServerParams {
   port?: number;
+  /** Address to bind to. Default is 127.0.0.1. Anything else needs a token. */
   host?: string;
+  /** Bearer token clients must send. Default is process.env.MCP_HTTP_AUTH_TOKEN */
+  authToken?: string;
+  /** Extra hostnames accepted in the Host header, without a port */
+  allowedHosts?: string[];
+  /** Exact browser origins allowed to call the server. Default is none */
+  allowedOrigins?: string[];
   /** Enable stateless mode for streamable http transports. Default is True */
   stateless?: boolean;
   /** Custom middlewares */
@@ -63,6 +75,9 @@ export async function startSseAndStreamableHttpMcpServer(
   const {
     port,
     host,
+    authToken = process.env[AUTH_TOKEN_ENV],
+    allowedHosts,
+    allowedOrigins,
     createMcpServer,
     stateless = true,
     middlewares,
@@ -94,7 +109,18 @@ export async function startSseAndStreamableHttpMcpServer(
     sse: new Map<string, SSEServerTransport>(),
   };
 
+  const HOST = host || DEFAULT_HOST;
+
   const app = express();
+  // Must stay first, so rejected requests are never parsed or handled
+  app.use(
+    createSecurityMiddleware({
+      host: HOST,
+      authToken,
+      allowedHosts,
+      allowedOrigins,
+    }),
+  );
   app.use(express.json());
 
   app.use((err: Error, _req: Request, res: Response, next: NextFunction) => {
@@ -259,7 +285,6 @@ export async function startSseAndStreamableHttpMcpServer(
     },
   );
 
-  const HOST = host || '::';
   const PORT = Number(port || process.env.PORT || 8080);
 
   return new Promise((resolve, reject) => {

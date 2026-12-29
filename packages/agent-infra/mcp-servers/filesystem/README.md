@@ -112,10 +112,14 @@ Follow the MCP install [guide](https://modelcontextprotocol.io/quickstart/user),
 
 At the same time, use `--port $your_port` arg to start the browser mcp can be converted into SSE and Streamable HTTP Server.
 
+> **Do not use the npm package for this.** `npx @agent-infra/mcp-server-filesystem --port` installs a version with known, actively exploited flaws ([CVE-2026-81735](https://pluto.security/blog/cvss-10-in-bytedance/)). Build this repository and run `node dist/index.cjs` in this folder instead.
+>
+> The server stays on this machine and rejects requests from web pages and browser extensions. To use another `--host`, set `MCP_HTTP_AUTH_TOKEN` and send it as `Authorization: Bearer <token>`.
+
 
 ```bash
 # normal run remote mcp server
-npx @agent-infra/mcp-server-filesystem --port 8089 --allowed-directories <dir>
+node dist/index.cjs --port 8089 --allowed-directories <dir>
 ```
 
 You can use one of the two MCP Server remote endpoint:

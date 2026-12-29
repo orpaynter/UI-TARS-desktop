@@ -9,17 +9,27 @@ program
   .name(process.env.NAME || 'mcp-server-{{name}}')
   .description(process.env.DESCRIPTION || 'MCP server for {{name}}')
   .version(process.env.VERSION || '0.0.1')
-  .option(
-    '--host <host>',
-    'host to bind server to. Default is localhost. Use 0.0.0.0 to bind to all interfaces.',
-  )
   .option('--port <port>', 'port to listen on for SSE and HTTP transport.')
   .action(async (options) => {
     try {
-      if (options.port || options.host) {
+      if (options.port) {
         await startSseAndStreamableHttpMcpServer({
-          host: options.host,
+          // The published mcp-http-server listens on every network interface by
+          // default and does not check who is calling, so do both here.
+          host: '127.0.0.1',
           port: options.port,
+          middlewares: [
+            (req, res, next) => {
+              const localHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
+                req.headers.host ?? '',
+              );
+              if (!localHost || req.headers.origin !== undefined) {
+                res.status(403).end();
+                return;
+              }
+              next();
+            },
+          ],
           // @ts-expect-error: CommonJS and ESM compatibility
           createMcpServer: async (req) => {
             const server: McpServer = await createServer();

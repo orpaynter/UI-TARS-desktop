@@ -40,12 +40,24 @@ await startSseAndStreamableHttpMcpServer({
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `port` | `number` | Port to listen on (default: 8080) |
-| `host` | `string` | Host to bind to (default: '::') |
+| `host` | `string` | Host to bind to (default: '127.0.0.1'). Any other address needs `authToken` |
+| `authToken` | `string` | Bearer token every request must send (default: `process.env.MCP_HTTP_AUTH_TOKEN`) |
+| `allowedHosts` | `string[]` | Extra hostnames accepted in the `Host` header, without a port |
+| `allowedOrigins` | `string[]` | Exact browser origins allowed to call the server (default: none) |
 | `stateless` | `boolean` | Enable stateless mode for streamable HTTP (default: true) |
 | `middlewares` | `MiddlewareFunction[]` | Custom Express middlewares |
 | `routes` | `RoutesConfig` | Custom route configuration |
 | `logger` | `Logger` | Custom logger instance |
 | `createMcpServer` | `function` | Factory function to create MCP server instances |
+
+## Security
+
+- The server listens only on this machine unless you set `host`.
+- It refuses to start on any other address without a token.
+- It rejects unknown `Host` headers, which stops DNS rebinding.
+- It rejects requests with an `Origin` header, which stops web pages and browser extensions.
+
+Version 1.2.4 and earlier on npm have none of these checks ([CVE-2026-81735](https://pluto.security/blog/cvss-10-in-bytedance/)). They exist only in this repository.
 
 ## Route Configuration
 
