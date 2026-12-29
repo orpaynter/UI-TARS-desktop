@@ -18,7 +18,7 @@ pnpm install @agent-infra/mcp-server-orpaynter-claims
 
 ### Environment Variables
 
-- `ORPAYNTER_API_BASE` - Base URL for OrPaynter API (optional, uses mock mode if not set)
+- `ORPAYNTER_API_BASE` - Base URL for OrPaynter API (required unless `ORPAYNTER_DEMO=1`)
 - `ORPAYNTER_TOKEN` - Authentication token for OrPaynter API (optional)
 
 ### As CLI
@@ -63,6 +63,6 @@ Export a claim packet as PDF or ZIP.
 - `claimId` (string, required) - Claim identifier
 - `format` (string, required) - Export format ('pdf' or 'zip')
 
-## Demo Mode
+## Demo mode
 
-When `ORPAYNTER_API_BASE` is not set, the server operates in demo mode with mock responses.
+Without `ORPAYNTER_API_BASE` every tool returns an error. Set `ORPAYNTER_DEMO=1` to get sample answers instead; each one is marked `"demo": true`.

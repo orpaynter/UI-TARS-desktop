@@ -4,7 +4,7 @@
  */
 import { useCallback, useState, type ComponentProps } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { Home } from 'lucide-react';
+import { ChartNoAxesCombined, Home, Search, UserRound } from 'lucide-react';
 
 import {
   Sidebar,
@@ -16,6 +16,7 @@ import {
 } from '@renderer/components/ui/sidebar';
 import { DragArea } from '@renderer/components/Common/drag';
 import { useSession } from '@renderer//hooks/useSession';
+import { useAccount } from '@renderer/orpaynter/account';
 
 import { NavHistory } from './nav-history';
 import { NavSettings } from './nav-footer';
@@ -42,8 +43,13 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
   const { status } = useStore();
   const [isNavDialogOpen, setNavDialogOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<
-    'home' | { type: 'session'; id: string } | null
+    | 'home'
+    | { type: 'session'; id: string }
+    | { type: 'page'; path: string }
+    | null
   >(null);
+
+  const { me, stage } = useAccount();
 
   const needsConfirm =
     status === StatusEnum.RUNNING ||
@@ -98,6 +104,33 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
     }
   }, [needsConfirm]);
 
+  const handlePageClick = (path: string) => {
+    if (needsConfirm) {
+      setPendingAction({ type: 'page', path });
+      setNavDialogOpen(true);
+    } else {
+      navigate(path);
+    }
+  };
+
+  const pages = [
+    { path: '/search', label: 'Search', icon: Search },
+    ...(me?.isAdmin
+      ? [
+          {
+            path: '/command-center',
+            label: 'Command Center',
+            icon: ChartNoAxesCombined,
+          },
+        ]
+      : []),
+    {
+      path: '/account',
+      label: stage === 'signed_out' ? 'Sign in' : 'Account',
+      icon: UserRound,
+    },
+  ];
+
   const handleSessionClick = useCallback(
     (sessionId: string) => {
       if (needsConfirm) {
@@ -118,10 +151,12 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       await goHome();
     } else if (pendingAction?.type === 'session') {
       await onSessionClick(pendingAction.id);
+    } else if (pendingAction?.type === 'page') {
+      await navigate(pendingAction.path);
     }
     setPendingAction(null);
     setNavDialogOpen(false);
-  }, [pendingAction, goHome, onSessionClick]);
+  }, [pendingAction, goHome, onSessionClick, navigate]);
 
   const onCancel = useCallback(() => {
     setPendingAction(null);
@@ -152,6 +187,17 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
               <Home />
               Home
             </SidebarMenuButton>
+            {pages.map(({ path, label, icon: Icon }) => (
+              <SidebarMenuButton
+                key={path}
+                className="font-medium"
+                isActive={location.pathname === path}
+                onClick={() => handlePageClick(path)}
+              >
+                <Icon />
+                {label}
+              </SidebarMenuButton>
+            ))}
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>

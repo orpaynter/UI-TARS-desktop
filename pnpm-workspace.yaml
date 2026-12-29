@@ -6,4 +6,5 @@ packages:
   - 'packages/agent-infra/**'
   - '!packages/agent-infra/create-new-mcp/template-*'
   - 'packages/common/*'
+  - 'packages/backend'
   - '!packages/ui-tars/visualizer'

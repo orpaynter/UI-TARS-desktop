@@ -152,7 +152,8 @@ console.log('ignorePattern', ignorePattern);
 
 const config: ForgeConfig = {
   packagerConfig: {
-    name: 'UI TARS',
+    name: 'OrPaynter',
+    appBundleId: 'ai.orpaynter.desktop',
     icon: 'resources/icon',
     extraResource: ['./resources/app-update.yml'],
     asar: {
@@ -166,7 +167,7 @@ const config: ForgeConfig = {
         ? noopAfterCopy
         : setLanguages([...keepLanguages.values()]),
     ],
-    executableName: 'UI-TARS',
+    executableName: 'OrPaynter',
     ...(enableOsxSign
       ? {
           osxSign: {
@@ -188,7 +189,7 @@ const config: ForgeConfig = {
     {
       name: '@electron-forge/publisher-github',
       config: {
-        repository: { owner: 'bytedance', name: 'ui-tars-desktop' },
+        repository: { owner: 'orpaynter', name: 'UI-TARS-desktop' },
         draft: true,
         force: true,
         generateReleaseNotes: true,
@@ -199,7 +200,7 @@ const config: ForgeConfig = {
     new MakerZIP({}, ['darwin']),
     new MakerSquirrel({
       // CamelCase version without spaces
-      name: 'UiTars',
+      name: 'OrPaynter',
       setupIcon: 'resources/icon.ico',
     }),
     // https://github.com/electron/forge/issues/3712
