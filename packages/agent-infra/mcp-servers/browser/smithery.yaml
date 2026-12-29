@@ -1,9 +1,5 @@
 # Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
 
-start:
-  command: ['npx', '@agent-infra/mcp-server-browser', '--port', '8088']
-  port: 8088
-
 startCommand:
   type: stdio
   configSchema:

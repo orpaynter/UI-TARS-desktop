@@ -2,19 +2,21 @@
  * Copyright (c) 2025 Bytedance, Inc. and its affiliates.
  * SPDX-License-Identifier: Apache-2.0
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { NextFunction, Request, Response } from 'express';
 
 export const DEFAULT_HOST = '127.0.0.1';
 export const AUTH_TOKEN_ENV = 'MCP_HTTP_AUTH_TOKEN';
+export const ALLOWED_HOSTS_ENV = 'MCP_HTTP_ALLOWED_HOSTS';
+export const ALLOWED_ORIGINS_ENV = 'MCP_HTTP_ALLOWED_ORIGINS';
 
 const LOOPBACK_HOSTNAMES = ['localhost', '127.0.0.1', '::1'];
 
 export interface SecurityOptions {
   /** Address the server binds to */
   host: string;
-  /** Bearer token every request must carry. Required off loopback. */
+  /** Bearer token every request must carry. Undefined turns the check off. */
   authToken?: string;
   /** Extra hostnames accepted in the Host header, without a port */
   allowedHosts?: string[];
@@ -41,20 +43,40 @@ function parseHostname(header: string | undefined): string | undefined {
 // Hashing first gives both sides the same length, as timingSafeEqual requires
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-/**
- * Refuses to expose the server beyond this machine without a token, then
- * returns the check that must run before anything else on every request.
- */
-export function createSecurityMiddleware(options: SecurityOptions) {
-  const { host, authToken, allowedHosts = [], allowedOrigins = [] } = options;
-  const loopback = isLoopbackHost(host);
+/** Reads a comma-separated environment variable */
+export const readList = (name: string): string[] =>
+  (process.env[name] ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 
-  if (!loopback && !authToken) {
+/**
+ * Picks the token clients must send. On this machine one is generated when
+ * none is set, because some browser extensions can call localhost without an
+ * Origin header. Any other address needs a token chosen by the operator.
+ */
+export function resolveAuthToken(options: {
+  host: string;
+  authToken?: string;
+  allowUnauthenticated?: boolean;
+}): { authToken?: string; generated: boolean } {
+  const { host, authToken, allowUnauthenticated } = options;
+  if (authToken) return { authToken, generated: false };
+
+  if (!isLoopbackHost(host)) {
     throw new Error(
       `Refusing to listen on "${host}" without a token: anyone on the network could use this server. ` +
         `Set ${AUTH_TOKEN_ENV}, or leave the host unset to stay on this machine.`,
     );
   }
+  if (allowUnauthenticated) return { generated: false };
+  return { authToken: randomBytes(32).toString('hex'), generated: true };
+}
+
+/** The check that must run before anything else on every request */
+export function createSecurityMiddleware(options: SecurityOptions) {
+  const { host, authToken, allowedHosts = [], allowedOrigins = [] } = options;
+  const loopback = isLoopbackHost(host);
 
   const hostnames = new Set(
     [...LOOPBACK_HOSTNAMES, host, ...allowedHosts].map((value) =>
@@ -83,14 +105,21 @@ export function createSecurityMiddleware(options: SecurityOptions) {
       }
     }
 
-    // Web pages and browser extensions send Origin. MCP clients do not.
+    // Web pages and most extensions send Origin. MCP clients do not.
     const { origin } = req.headers;
     if (origin !== undefined && !allowedOrigins.includes(origin)) {
       reject(403, 'Forbidden: Origin not allowed');
       return;
     }
 
-    if (expectedToken) {
+    // Browsers send CORS preflights without credentials. The origin is already
+    // checked, and the request that follows still needs the token.
+    const isPreflight =
+      req.method === 'OPTIONS' &&
+      origin !== undefined &&
+      req.headers['access-control-request-method'] !== undefined;
+
+    if (expectedToken && !isPreflight) {
       const token = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1];
       if (!token || !timingSafeEqual(digest(token), expectedToken)) {
         res.setHeader('WWW-Authenticate', 'Bearer');

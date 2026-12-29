@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { startSseAndStreamableHttpMcpServer } from 'mcp-http-server';
 import { program } from 'commander';
+import { randomBytes } from 'node:crypto';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createServer } from './server.js';
@@ -13,6 +14,13 @@ program
   .action(async (options) => {
     try {
       if (options.port) {
+        const token =
+          process.env.MCP_HTTP_AUTH_TOKEN || randomBytes(32).toString('hex');
+        if (!process.env.MCP_HTTP_AUTH_TOKEN) {
+          console.error(
+            `Clients must send this header: Authorization: Bearer ${token}`,
+          );
+        }
         await startSseAndStreamableHttpMcpServer({
           // The published mcp-http-server listens on every network interface by
           // default and does not check who is calling, so do both here.
@@ -25,6 +33,10 @@ program
               );
               if (!localHost || req.headers.origin !== undefined) {
                 res.status(403).end();
+                return;
+              }
+              if (req.headers.authorization !== `Bearer ${token}`) {
+                res.status(401).end();
                 return;
               }
               next();

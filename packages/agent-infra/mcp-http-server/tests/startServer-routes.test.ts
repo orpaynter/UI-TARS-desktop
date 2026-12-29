@@ -41,6 +41,7 @@ describe('MCP Server Routes Configuration Tests', () => {
     beforeAll(async () => {
       port = await getPort();
       serverEndpoint = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port,
         host: 'localhost',
         createMcpServer: async () => {
@@ -143,6 +144,7 @@ describe('MCP Server Routes Configuration Tests', () => {
     beforeAll(async () => {
       port = await getPort();
       serverEndpoint = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port,
         host: 'localhost',
         routes: {
@@ -266,6 +268,7 @@ describe('MCP Server Routes Configuration Tests', () => {
     beforeAll(async () => {
       port = await getPort();
       serverEndpoint = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port,
         host: 'localhost',
         routes: {
@@ -340,6 +343,7 @@ describe('MCP Server Routes Configuration Tests', () => {
     it('should handle routes with trailing/leading slashes correctly', async () => {
       const port = await getPort();
       const serverEndpoint = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port,
         host: 'localhost',
         routes: {
@@ -409,6 +413,7 @@ describe('MCP Server Routes Configuration Tests', () => {
     it('should handle root prefix correctly', async () => {
       const port = await getPort();
       const serverEndpoint = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port,
         host: 'localhost',
         routes: {

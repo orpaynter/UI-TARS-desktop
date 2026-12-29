@@ -1,4 +1,5 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -32,6 +33,7 @@ describe('HTTP server access control', () => {
     endpoint = await startSseAndStreamableHttpMcpServer({
       port: await getPort(),
       createMcpServer,
+      allowUnauthenticated: true,
       ...options,
     });
     return endpoint;
@@ -171,17 +173,73 @@ describe('HTTP server access control', () => {
 
   it('reads the token from the environment and works with the MCP client', async () => {
     vi.stubEnv('MCP_HTTP_AUTH_TOKEN', TOKEN);
-    const { url, port } = await start();
+    const { url, sseUrl, port } = await start();
     expect(await send(port)).toBe(401);
 
-    const client = new Client({ name: 'test', version: '1.0.0' });
-    await client.connect(
-      new StreamableHTTPClientTransport(new URL(url), {
-        requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
-      }),
+    const options = {
+      requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+    };
+    for (const transport of [
+      new StreamableHTTPClientTransport(new URL(url), options),
+      new SSEClientTransport(new URL(sseUrl), options),
+    ]) {
+      const client = new Client({ name: 'test', version: '1.0.0' });
+      await client.connect(transport);
+      expect(await client.listTools()).toEqual({ tools: [] });
+      await client.close();
+    }
+  });
+
+  it('generates a new token for each run on this machine', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = await start({ allowUnauthenticated: false });
+    const token = first.authToken!;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(log.mock.calls.flat().join()).toContain(`Bearer ${token}`);
+    // No Origin and a valid Host, as a Firefox extension can send
+    expect(await send(first.port)).toBe(401);
+    expect(createMcpServer).not.toHaveBeenCalled();
+    expect(await send(first.port, { Authorization: `Bearer ${token}` })).toBe(
+      200,
     );
-    expect(await client.listTools()).toEqual({ tools: [] });
-    await client.close();
+
+    first.close();
+    const second = await start({ allowUnauthenticated: false });
+    expect(second.authToken).not.toBe(token);
+    log.mockRestore();
+  });
+
+  it('lets preflights from allowed origins reach CORS middleware', async () => {
+    const { port } = await start({
+      authToken: TOKEN,
+      allowedOrigins: ['https://app.example'],
+      middlewares: [
+        (req, res, next) => {
+          if (req.method === 'OPTIONS') res.status(204).end();
+          else next();
+        },
+      ],
+    });
+    const preflight = (origin: string) =>
+      send(
+        port,
+        { Origin: origin, 'Access-Control-Request-Method': 'POST' },
+        { method: 'OPTIONS' },
+      );
+    expect(await preflight('https://app.example')).toBe(204);
+    expect(await preflight('https://attacker.example')).toBe(403);
+    expect(await send(port, {}, { method: 'OPTIONS' })).toBe(401);
+    expect(await send(port, { Origin: 'https://app.example' })).toBe(401);
+  });
+
+  it('reads allowed hosts and origins from the environment', async () => {
+    vi.stubEnv('MCP_HTTP_ALLOWED_HOSTS', 'mcp.internal, other.internal');
+    vi.stubEnv('MCP_HTTP_ALLOWED_ORIGINS', 'https://app.example');
+    const { port } = await start();
+    expect(await send(port, { Host: 'other.internal' })).toBe(200);
+    expect(await send(port, { Origin: 'https://app.example' })).toBe(200);
+    expect(await send(port, { Host: 'attacker.example' })).toBe(403);
+    expect(await send(port, { Origin: 'https://attacker.example' })).toBe(403);
   });
 
   it('recognises loopback addresses', () => {

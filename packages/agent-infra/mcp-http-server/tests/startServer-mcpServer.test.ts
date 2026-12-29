@@ -23,6 +23,7 @@ describe('MCP HTTP Server Tests', () => {
   beforeAll(async () => {
     port = await getPort();
     serverEndpoint = await startSseAndStreamableHttpMcpServer({
+      allowUnauthenticated: true,
       port,
       createMcpServer: async (req) => {
         headers = req.headers;

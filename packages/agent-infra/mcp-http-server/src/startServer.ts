@@ -16,9 +16,13 @@ import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { AddressInfo } from 'node:net';
 import {
+  ALLOWED_HOSTS_ENV,
+  ALLOWED_ORIGINS_ENV,
   AUTH_TOKEN_ENV,
   createSecurityMiddleware,
   DEFAULT_HOST,
+  readList,
+  resolveAuthToken,
 } from './security.js';
 
 export { BaseLogger };
@@ -38,6 +42,8 @@ export interface McpServerEndpoint {
   url: string;
   sseUrl: string;
   port: number;
+  /** Token clients must send, unless allowUnauthenticated is set */
+  authToken?: string;
   close: () => void;
 }
 
@@ -53,8 +59,13 @@ interface StartSseAndStreamableHttpMcpServerParams {
   port?: number;
   /** Address to bind to. Default is 127.0.0.1. Anything else needs a token. */
   host?: string;
-  /** Bearer token clients must send. Default is process.env.MCP_HTTP_AUTH_TOKEN */
+  /**
+   * Bearer token clients must send. Default is process.env.MCP_HTTP_AUTH_TOKEN,
+   * or a random token printed at startup when listening on this machine only.
+   */
   authToken?: string;
+  /** Skip the token. Only works on this machine, and any local program or some browser extensions can then call the server */
+  allowUnauthenticated?: boolean;
   /** Extra hostnames accepted in the Host header, without a port */
   allowedHosts?: string[];
   /** Exact browser origins allowed to call the server. Default is none */
@@ -75,9 +86,10 @@ export async function startSseAndStreamableHttpMcpServer(
   const {
     port,
     host,
-    authToken = process.env[AUTH_TOKEN_ENV],
-    allowedHosts,
-    allowedOrigins,
+    authToken: configuredToken = process.env[AUTH_TOKEN_ENV],
+    allowUnauthenticated,
+    allowedHosts = readList(ALLOWED_HOSTS_ENV),
+    allowedOrigins = readList(ALLOWED_ORIGINS_ENV),
     createMcpServer,
     stateless = true,
     middlewares,
@@ -110,6 +122,11 @@ export async function startSseAndStreamableHttpMcpServer(
   };
 
   const HOST = host || DEFAULT_HOST;
+  const { authToken, generated } = resolveAuthToken({
+    host: HOST,
+    authToken: configuredToken,
+    allowUnauthenticated,
+  });
 
   const app = express();
   // Must stay first, so rejected requests are never parsed or handled
@@ -304,10 +321,17 @@ export async function startSseAndStreamableHttpMcpServer(
         url: `http://${actualHost}:${PORT}${buildPath(routesConfig.mcp)}`,
         sseUrl: `http://${actualHost}:${PORT}${buildPath(routesConfig.sse)}`,
         port: PORT,
+        authToken,
         close: () => appServer.close(),
       };
       logger.info(`Streamable HTTP MCP Server listening at ${endpoint.url}`);
       logger.info(`SSE MCP Server listening at ${endpoint.sseUrl}`);
+      if (generated) {
+        // stderr, so the token shows even when the logger is silent
+        console.error(
+          `Clients must send this header: Authorization: Bearer ${authToken}\nSet ${AUTH_TOKEN_ENV} to keep the same token between runs.`,
+        );
+      }
       resolve(endpoint);
     });
 

@@ -1,3 +1,6 @@
+# Build from packages/agent-infra, after building mcp-http-server:
+#   docker build -f mcp-servers/browser/Dockerfile.http -t mcp-server-browser-http .
+#   docker run -e MCP_HTTP_AUTH_TOKEN=<token> -p 127.0.0.1:8088:8088 mcp-server-browser-http
 FROM node:22@sha256:e558507eb799e3a76fcdaaee5e48dce1a00aebc85892128a9fca59f63bd49511 AS runtime
 
 ENV \
@@ -41,6 +44,16 @@ RUN PUPPETEER_CACHE_DIR=/home/pptruser/.cache/puppeteer \
 
 RUN npm i @agent-infra/mcp-server-browser@latest -g
 
+# The published mcp-http-server is vulnerable (CVE-2026-81735), so replace it
+# with the patched build from this repository.
+COPY mcp-http-server/dist /tmp/mcp-http-server-dist
+RUN set -e; \
+    target="$(find "$(npm root -g)/@agent-infra/mcp-server-browser" -type d -path '*/node_modules/mcp-http-server')"; \
+    test -n "$target"; \
+    rm -rf "$target/dist"; \
+    mv /tmp/mcp-http-server-dist "$target/dist"; \
+    chmod -R a+rX "$target/dist"
+
 USER $PPTRUSER_UID
 # Generate THIRD_PARTY_NOTICES using chrome --credits.
 
@@ -50,4 +63,5 @@ ENV NODE_ENV=production
 
 EXPOSE 8088
 
-ENTRYPOINT ["mcp-server-browser", "--port", "8088"]
+# Refuses to start unless MCP_HTTP_AUTH_TOKEN is set at runtime
+ENTRYPOINT ["mcp-server-browser", "--host", "0.0.0.0", "--port", "8088"]
