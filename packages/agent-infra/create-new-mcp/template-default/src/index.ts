@@ -20,6 +20,8 @@ program
           console.error(
             `Clients must send this header: Authorization: Bearer ${token}`,
           );
+          // Newer mcp-http-server versions check this too, so share one token.
+          process.env.MCP_HTTP_AUTH_TOKEN = token;
         }
         await startSseAndStreamableHttpMcpServer({
           // The published mcp-http-server listens on every network interface by
