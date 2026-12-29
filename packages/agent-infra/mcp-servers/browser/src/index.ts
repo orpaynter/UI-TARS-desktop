@@ -68,7 +68,7 @@ program
   .option('--headless', 'run browser in headless mode, headed by default')
   .option(
     '--host <host>',
-    'host to bind server to. Default is localhost. Use 0.0.0.0 to bind to all interfaces.',
+    'host to bind server to. Default is localhost. Any other address needs the MCP_HTTP_AUTH_TOKEN environment variable.',
   )
   // .option('--ignore-https-errors', 'ignore https errors')
   // .option(
@@ -157,7 +157,7 @@ program
         const middlewares = getMiddlewares();
 
         await startSseAndStreamableHttpMcpServer({
-          host: options.host,
+          host: options.host || '127.0.0.1',
           port: options.port,
           middlewares,
           logger: config.logger,

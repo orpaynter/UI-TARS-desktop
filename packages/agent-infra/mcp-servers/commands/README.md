@@ -114,14 +114,18 @@ Follow the MCP install [guide](https://modelcontextprotocol.io/quickstart/user),
 
 At the same time, use `--port $your_port` arg to start the browser mcp can be converted into SSE and Streamable HTTP Server.
 
+> **Do not use the npm package for this.** `npx @agent-infra/mcp-server-commands --port` installs a version with known, actively exploited flaws ([CVE-2026-81735](https://pluto.security/blog/cvss-10-in-bytedance/)). Build this repository and run `node dist/index.cjs` in this folder instead.
+>
+> The server stays on this machine and prints a token when it starts. Send it as `Authorization: Bearer <token>`. Set `MCP_HTTP_AUTH_TOKEN` to keep the same token between runs, or to use another `--host`. Traffic is plain HTTP, so use an HTTPS proxy or SSH tunnel for remote access.
+
 ```bash
 # normal run remote mcp server
-npx @agent-infra/mcp-server-commands --port 8089
+node dist/index.cjs --port 8089
 ```
 
 You can use one of the two MCP Server remote endpoint:
-- Streamable HTTP(Recommended): `http://127.0.0.1::8089/mcp`
-- SSE: `http://127.0.0.1::8089/sse`
+- Streamable HTTP(Recommended): `http://127.0.0.1:8089/mcp`
+- SSE: `http://127.0.0.1:8089/sse`
 
 
 And then in MCP client config, set the `url` to the SSE endpoint:
@@ -130,7 +134,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
 {
   "mcpServers": {
     "commands": {
-      "url": "http://127.0.0.1::8089/sse"
+      "url": "http://127.0.0.1:8089/sse",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -143,7 +148,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
   "mcpServers": {
     "commands": {
       "type": "streamable-http", // If there is MCP Client support
-      "url": "http://127.0.0.1::8089/mcp"
+      "url": "http://127.0.0.1:8089/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }

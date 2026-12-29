@@ -26,6 +26,7 @@ describe('MCP Server HTTP Server Tests', () => {
   beforeAll(async () => {
     port = await getPort();
     serverEndpoint = await startSseAndStreamableHttpMcpServer({
+      allowUnauthenticated: true,
       port,
       createMcpServer: async () => {
         const server = new Server(
@@ -276,6 +277,7 @@ describe('MCP Server HTTP Server Tests', () => {
 
       customMiddlewareServerEndpoint = await startSseAndStreamableHttpMcpServer(
         {
+          allowUnauthenticated: true,
           port: customMiddlewarePort,
           middlewares: [
             requestTrackingMiddleware,
@@ -423,6 +425,7 @@ describe('MCP Server HTTP Server Tests', () => {
       };
 
       const orderTestServer = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port: middlewarePort,
         middlewares: [firstMiddleware, secondMiddleware, thirdMiddleware],
         createMcpServer: async () => {
@@ -507,6 +510,7 @@ describe('MCP Server HTTP Server Tests', () => {
       const statefulTestPort = await getPort();
 
       const statefulTestServer = await startSseAndStreamableHttpMcpServer({
+        allowUnauthenticated: true,
         port: statefulTestPort,
         stateless: false,
         createMcpServer: async () => {

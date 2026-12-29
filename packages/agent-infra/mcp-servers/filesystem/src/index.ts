@@ -25,7 +25,7 @@ program
   )
   .option(
     '--host <host>',
-    'host to bind server to. Default is localhost. Use 0.0.0.0 to bind to all interfaces.',
+    'host to bind server to. Default is localhost. Any other address needs the MCP_HTTP_AUTH_TOKEN environment variable.',
   )
   .option('--port <port>', 'port to listen on for SSE and HTTP transport.')
   .action(async (options) => {
@@ -50,7 +50,7 @@ program
 
       if (options.port || options.host) {
         await startSseAndStreamableHttpMcpServer({
-          host: options.host,
+          host: options.host || '127.0.0.1',
           port: options.port,
           // @ts-expect-error: CommonJS and ESM compatibility
           createMcpServer: async () => createMcpServer(),

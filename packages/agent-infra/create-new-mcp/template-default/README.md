@@ -108,9 +108,11 @@ At the same time, use `--port $your_port` arg to start the browser mcp can be co
 npx mcp-server-{{name}} --port 8089
 ```
 
+The server stays on this machine and prints a token when it starts. Set `MCP_HTTP_AUTH_TOKEN` to keep the same token between runs.
+
 You can use one of the two MCP Server remote endpoint:
-- Streamable HTTP(Recommended): `http://127.0.0.1::8089/mcp`
-- SSE: `http://127.0.0.1::8089/sse`
+- Streamable HTTP(Recommended): `http://127.0.0.1:8089/mcp`
+- SSE: `http://127.0.0.1:8089/sse`
 
 
 And then in MCP client config, set the `url` to the SSE endpoint:
@@ -119,7 +121,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
 {
   "mcpServers": {
     "{{name}}": {
-      "url": "http://127.0.0.1::8089/sse"
+      "url": "http://127.0.0.1:8089/sse",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -132,7 +135,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
   "mcpServers": {
     "{{name}}": {
       "type": "streamable-http", // If there is MCP Client support
-      "url": "http://127.0.0.1::8089/mcp"
+      "url": "http://127.0.0.1:8089/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }

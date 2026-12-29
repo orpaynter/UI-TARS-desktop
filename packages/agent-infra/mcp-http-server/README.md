@@ -40,12 +40,28 @@ await startSseAndStreamableHttpMcpServer({
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `port` | `number` | Port to listen on (default: 8080) |
-| `host` | `string` | Host to bind to (default: '::') |
+| `host` | `string` | Host to bind to (default: '127.0.0.1'). Any other address needs `authToken` |
+| `authToken` | `string` | Bearer token every request must send (default: `MCP_HTTP_AUTH_TOKEN`, or a random one printed at startup) |
+| `allowUnauthenticated` | `boolean` | Skip the token, on this machine only (default: false) |
+| `allowedHosts` | `string[]` | Extra hostnames accepted in the `Host` header, without a port (default: `MCP_HTTP_ALLOWED_HOSTS`, comma-separated) |
+| `allowedOrigins` | `string[]` | Exact browser origins allowed to call the server (default: `MCP_HTTP_ALLOWED_ORIGINS`, comma-separated) |
 | `stateless` | `boolean` | Enable stateless mode for streamable HTTP (default: true) |
 | `middlewares` | `MiddlewareFunction[]` | Custom Express middlewares |
 | `routes` | `RoutesConfig` | Custom route configuration |
 | `logger` | `Logger` | Custom logger instance |
 | `createMcpServer` | `function` | Factory function to create MCP server instances |
+
+## Security
+
+- The server listens only on this machine unless you set `host`.
+- Every request needs a token, sent as `Authorization: Bearer <token>`. If you don't set one, a new token is printed each time the server starts.
+- It refuses to start on any other address unless you set the token yourself.
+- It rejects unknown `Host` headers, which stops DNS rebinding.
+- It rejects browser origins you haven't allowed, which stops web pages.
+
+The server speaks plain HTTP, so anyone who can watch the traffic can read the token. For remote use, keep the server on this machine and put an HTTPS proxy or an SSH tunnel in front of it. If the proxy keeps the public hostname, add it to `MCP_HTTP_ALLOWED_HOSTS`.
+
+Version 1.2.4 and earlier on npm have none of these checks ([CVE-2026-81735](https://pluto.security/blog/cvss-10-in-bytedance/)). They exist only in this repository.
 
 ## Route Configuration
 

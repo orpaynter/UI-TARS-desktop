@@ -116,17 +116,21 @@ Follow the MCP install [guide](https://modelcontextprotocol.io/quickstart/user),
 
 At the same time, use `--port $your_port` arg to start the browser mcp can be converted into SSE and Streamable HTTP Server.
 
+> **Do not use the npm package for this.** `npx @agent-infra/mcp-server-browser --port` installs a version with known, actively exploited flaws ([CVE-2026-81735](https://pluto.security/blog/cvss-10-in-bytedance/)). Build this repository and run `node dist/index.cjs` in this folder instead.
+>
+> The server stays on this machine and prints a token when it starts. Send it as `Authorization: Bearer <token>`. Set `MCP_HTTP_AUTH_TOKEN` to keep the same token between runs, or to use another `--host`. Traffic is plain HTTP, so use an HTTPS proxy or SSH tunnel for remote access.
+
 ```bash
 # normal run remote mcp server
-npx @agent-infra/mcp-server-browser --port 8089
+node dist/index.cjs --port 8089
 
 # run with DISPLAY environment for VNC or other virtual display
-DISPLAY=:0 npx @agent-infra/mcp-server-browser --port 8089
+DISPLAY=:0 node dist/index.cjs --port 8089
 ```
 
 You can use one of the two MCP Server remote endpoint:
-- Streamable HTTP(Recommended): `http://127.0.0.1::8089/mcp`
-- SSE: `http://127.0.0.1::8089/sse`
+- Streamable HTTP(Recommended): `http://127.0.0.1:8089/mcp`
+- SSE: `http://127.0.0.1:8089/sse`
 
 
 And then in MCP client config, set the `url` to the SSE endpoint:
@@ -135,7 +139,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
 {
   "mcpServers": {
     "browser": {
-      "url": "http://127.0.0.1::8089/sse"
+      "url": "http://127.0.0.1:8089/sse",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -148,7 +153,8 @@ And then in MCP client config, set the `url` to the SSE endpoint:
   "mcpServers": {
     "browser": {
       "type": "streamable-http", // If there is MCP Client support
-      "url": "http://127.0.0.1::8089/mcp"
+      "url": "http://127.0.0.1:8089/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
     }
   }
 }
@@ -211,7 +217,7 @@ Browser MCP server supports following arguments. They can be provided in the JSO
   --ws-endpoint <endpoint>   WebSocket endpoint to connect to, for example "ws://127.0.0.1:9222/devtools/browser/{id}"
   --executable-path <path>   path to the browser executable.
   --headless                 run browser in headless mode, headed by default
-  --host <host>              host to bind server to. Default is localhost. Use 0.0.0.0 to bind to all interfaces.
+  --host <host>              host to bind server to. Default is localhost. Any other address needs the MCP_HTTP_AUTH_TOKEN environment variable.
   --port <port>              port to listen on for SSE and HTTP transport.
   --proxy-bypass <bypass>    comma-separated domains to bypass proxy, for example ".com,chromium.org,.domain.com"
   --proxy-server <proxy>     specify proxy server, for example "http://myproxy:3128" or "socks5://myproxy:8080"

@@ -75,11 +75,18 @@ mcpProxyProcess.stderr?.on('data', handleMcpProxyStdout);
 // mcp-http-server
 let mcpHttpServerReady = false;
 const mcpHttpServerPort = await getPort();
+const mcpHttpServerToken = 'benchmark';
+const mcpHttpServerOptions = {
+  requestInit: {
+    headers: { Authorization: `Bearer ${mcpHttpServerToken}` },
+  },
+};
 const mcpHttpServerProcess: ReturnType<typeof spawn> = spawn(
   'mcp-server-browser',
   [`--port=${mcpHttpServerPort}`],
   {
     stdio: 'pipe',
+    env: { ...process.env, MCP_HTTP_AUTH_TOKEN: mcpHttpServerToken },
   },
 );
 const handleMcpHttpServerStdout = (data) => {
@@ -182,6 +189,7 @@ describe('Transport Benchmark', () => {
 
     const transport = new SSEClientTransport(
       new URL(`http://127.0.0.1:${mcpHttpServerPort}/sse`),
+      mcpHttpServerOptions,
     );
     await client.connect(transport);
     const tools = await client.listTools();
@@ -204,6 +212,7 @@ describe('Transport Benchmark', () => {
 
     const transport = new StreamableHTTPClientTransport(
       new URL(`http://127.0.0.1:${mcpHttpServerPort}/mcp`),
+      mcpHttpServerOptions,
     );
     await client.connect(transport);
     const tools = await client.listTools();
@@ -361,6 +370,7 @@ describe('HTTP Proxy Benchmark', async () => {
     );
     const mcpTransport = new StreamableHTTPClientTransport(
       new URL(`http://127.0.0.1:${mcpHttpServerPort}/mcp`),
+      mcpHttpServerOptions,
     );
     await client.connect(mcpTransport);
     const tools = await client.listTools();
@@ -382,6 +392,7 @@ describe('HTTP Proxy Benchmark', async () => {
     );
     const mcpTransport = new SSEClientTransport(
       new URL(`http://127.0.0.1:${mcpHttpServerPort}/sse`),
+      mcpHttpServerOptions,
     );
     await client.connect(mcpTransport);
     const tools = await client.listTools();
